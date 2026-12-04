@@ -58,6 +58,7 @@ export default function App() {
   const [edits, setEdits] = useState<Edits>(EMPTY_EDITS)
   const [restoredSpans, setRestoredSpans] = useState<string[]>([])
   const [retracted, setRetracted] = useState<RetractedIdea[]>([])
+  const [hidden, setHidden] = useState<{ id: string; label: string }[]>([])
   const [focusId, setFocusId] = useState<string | null>(null)
   const [listening, setListening] = useState(false)
   const [interim, setInterim] = useState('')
@@ -358,6 +359,7 @@ export default function App() {
     setEdits(EMPTY_EDITS)
     setRestoredSpans([])
     setRetracted([])
+    setHidden([])
     setFocusId(null)
     setError('')
     setTooShort(false)
@@ -373,16 +375,48 @@ export default function App() {
     setEdits(saved.edits)
     setAsked(saved.askedQuestions)
     setRestoredSpans(saved.restoredSpans)
+    setHidden([])
     setSaved(null)
   }, [saved])
 
+  /** Rebuild from the transcript so a restored idea comes back with its current shape. */
+  const recompileWith = useCallback(
+    (nextEdits: Edits) => {
+      editsRef.current = nextEdits
+      setEdits(nextEdits)
+      const text = transcript.trim()
+      if (!text) return
+      const result = compileThoughts(text, graphRef.current, { restoredSpans: restoredRef.current })
+      const next = applyEdits(result.graph, nextEdits)
+      graphRef.current = next
+      setGraph(next)
+    },
+    [transcript],
+  )
+
   const hideIdea = useCallback((id: string) => {
+    const label = graphRef.current?.nodes.find((node) => node.id === id)?.label ?? 'that idea'
     const nextEdits: Edits = { ...editsRef.current, hide: [...editsRef.current.hide, id] }
     editsRef.current = nextEdits
     setEdits(nextEdits)
+    setHidden((previous) => [...previous, { id, label }])
     setGraph((previous) => (previous ? applyEdits(previous, nextEdits) : previous))
     setFocusId(null)
   }, [])
+
+  const undoHide = useCallback(() => {
+    const last = hidden[hidden.length - 1]
+    if (!last) return
+    setHidden((previous) => previous.slice(0, -1))
+    recompileWith({ ...editsRef.current, hide: editsRef.current.hide.filter((id) => id !== last.id) })
+    setFocusId(last.id)
+  }, [hidden, recompileWith])
+
+  const restoreHidden = useCallback(() => {
+    setHidden([])
+    recompileWith({ ...editsRef.current, hide: [] })
+    setFocusId(null)
+  }, [recompileWith])
 
   const undoRetraction = useCallback(() => {
     const last = retracted[retracted.length - 1]
@@ -523,6 +557,26 @@ export default function App() {
                 Undo
               </button>
             </div>
+          )}
+
+          {hidden.length > 0 ? (
+            <div className="undo">
+              <span>Hidden “{hidden[hidden.length - 1].label}”</span>
+              <button type="button" onClick={undoHide}>
+                Undo
+              </button>
+            </div>
+          ) : (
+            edits.hide.length > 0 && (
+              <div className="undo">
+                <span>
+                  {edits.hide.length} hidden idea{edits.hide.length === 1 ? '' : 's'}
+                </span>
+                <button type="button" onClick={restoreHidden}>
+                  Restore
+                </button>
+              </div>
+            )
           )}
 
           <section className="counts" aria-label="Ideas by role">

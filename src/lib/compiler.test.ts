@@ -159,6 +159,22 @@ describe('duplicates and edits', () => {
     expectValid(hidden)
   })
 
+  it('undoing a hide rebuilds the idea from the transcript', () => {
+    const graph = compileThoughts(CORPUS[0], null).graph
+    const target = graph.nodes.find((node) => node.role !== 'anchor')
+    expect(target).toBeDefined()
+    if (!target) return
+
+    const hideEdits = { attach: [], merge: [], hide: [target.id] }
+    expect(applyEdits(graph, hideEdits).nodes.some((node) => node.id === target.id)).toBe(false)
+
+    // The hidden graph no longer contains the node, so undo recompiles and reapplies the edits.
+    const undone = applyEdits(compileThoughts(CORPUS[0], null).graph, { ...hideEdits, hide: [] })
+
+    expect(undone.nodes.some((node) => node.id === target.id)).toBe(true)
+    expectValid(undone)
+  })
+
   it('attach adds the link once, even when answered twice', () => {
     const { graph } = compileThoughts(CORPUS[4], null)
     const anchor = graph.nodes.find((node) => node.role === 'anchor')
