@@ -23,20 +23,20 @@ type Context = {
 }
 
 const ROLE_STYLE: Record<Role, { color: string; size: number; shape: 'sphere' | 'octa' | 'ico' | 'dodeca' | 'box' }> = {
-  anchor: { color: '#e8a557', size: 0.62, shape: 'sphere' },
-  support: { color: '#78a9d4', size: 0.36, shape: 'sphere' },
-  blocker: { color: '#e0655e', size: 0.4, shape: 'octa' },
-  action: { color: '#63c896', size: 0.36, shape: 'ico' },
-  tangent: { color: '#a98bdc', size: 0.3, shape: 'dodeca' },
-  evidence: { color: '#7f93c6', size: 0.3, shape: 'box' },
+  anchor: { color: '#ffb020', size: 0.66, shape: 'sphere' },
+  support: { color: '#35b6ff', size: 0.38, shape: 'sphere' },
+  blocker: { color: '#ff6b6b', size: 0.42, shape: 'octa' },
+  action: { color: '#3ecf6e', size: 0.38, shape: 'ico' },
+  tangent: { color: '#b07cff', size: 0.32, shape: 'dodeca' },
+  evidence: { color: '#7c8cff', size: 0.32, shape: 'box' },
 }
 
 const RELATION_COLOR: Record<string, string> = {
-  blocks: '#e0655e',
-  'leads to': '#63c896',
-  'evidenced by': '#7f93c6',
-  'parked from': '#a98bdc',
-  supports: '#78a9d4',
+  blocks: '#ff6b6b',
+  'leads to': '#3ecf6e',
+  'evidenced by': '#7c8cff',
+  'parked from': '#b07cff',
+  supports: '#35b6ff',
 }
 
 function geometryFor(role: Role): THREE.BufferGeometry {
@@ -131,9 +131,9 @@ export default function GraphViewer({ graph, focusId, onSelect, onSettled, reset
     }
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-    renderer.setClearColor(0x080b10, 0)
+    renderer.setClearColor(0xfff6e5, 0)
     renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.toneMappingExposure = 1
+    renderer.toneMappingExposure = 1.05
     host.appendChild(renderer.domElement)
 
     const labelRenderer = new CSS2DRenderer()
@@ -141,7 +141,7 @@ export default function GraphViewer({ graph, focusId, onSelect, onSettled, reset
     host.appendChild(labelRenderer.domElement)
 
     const scene = new THREE.Scene()
-    scene.fog = new THREE.Fog('#080b10', 22, 52)
+    scene.fog = new THREE.Fog('#fff3dc', 26, 58)
 
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200)
     camera.position.set(8, 6, 11)
@@ -154,17 +154,17 @@ export default function GraphViewer({ graph, focusId, onSelect, onSettled, reset
     controls.enablePan = true
     controls.autoRotate = false
 
-    scene.add(new THREE.HemisphereLight('#a9c8e8', '#0c1119', 1.05))
+    scene.add(new THREE.HemisphereLight('#ffffff', '#ffd9b0', 1.6))
 
-    const key = new THREE.DirectionalLight('#ffffff', 2.1)
+    const key = new THREE.DirectionalLight('#ffffff', 2.2)
     key.position.set(6, 9, 7)
     scene.add(key)
 
-    const rim = new THREE.DirectionalLight('#7f9bff', 1.1)
+    const rim = new THREE.DirectionalLight('#8fd3ff', 1.3)
     rim.position.set(-7, 4, -6)
     scene.add(rim)
 
-    const warm = new THREE.DirectionalLight('#ffb877', 0.45)
+    const warm = new THREE.DirectionalLight('#ffcf8a', 0.8)
     warm.position.set(-4, -3, 5)
     scene.add(warm)
 
@@ -182,10 +182,10 @@ export default function GraphViewer({ graph, focusId, onSelect, onSettled, reset
     const dotGeometry = new THREE.BufferGeometry()
     dotGeometry.setAttribute('position', new THREE.BufferAttribute(dotPositions, 3))
     const dotMaterial = new THREE.PointsMaterial({
-      color: '#3f5c7a',
-      size: 0.07,
+      color: '#b9d9f2',
+      size: 0.08,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.75,
       depthWrite: false,
     })
     const dots = new THREE.Points(dotGeometry, dotMaterial)
@@ -193,7 +193,7 @@ export default function GraphViewer({ graph, focusId, onSelect, onSettled, reset
 
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(TANGENT_RADIUS, 0.012, 4, 120),
-      new THREE.MeshBasicMaterial({ color: '#6c5a93', transparent: true, opacity: 0.35 }),
+      new THREE.MeshBasicMaterial({ color: '#c9a6ff', transparent: true, opacity: 0.4 }),
     )
     ring.rotation.x = -Math.PI / 2
     ring.visible = false
@@ -360,14 +360,14 @@ export default function GraphViewer({ graph, focusId, onSelect, onSettled, reset
       const style = ROLE_STYLE[node.role]
       const material = new THREE.MeshStandardMaterial({
         color: style.color,
-        roughness: 0.55,
-        metalness: node.role === 'blocker' || node.role === 'evidence' ? 0.35 : 0.15,
+        roughness: 0.36,
+        metalness: node.role === 'blocker' || node.role === 'evidence' ? 0.3 : 0.08,
         flatShading: true,
         wireframe: node.certainty < 0.6,
         transparent: true,
         opacity: 1,
         emissive: new THREE.Color(style.color),
-        emissiveIntensity: 0.16,
+        emissiveIntensity: 0.28,
       })
       const mesh = new THREE.Mesh(geometryFor(node.role), material)
       mesh.userData.nodeId = node.id
@@ -395,7 +395,7 @@ export default function GraphViewer({ graph, focusId, onSelect, onSettled, reset
       const material = new THREE.LineBasicMaterial({
         color: new THREE.Color(RELATION_COLOR[edge.relation] ?? '#5f7f9e'),
         transparent: true,
-        opacity: 0.24,
+        opacity: 0.32,
         depthWrite: false,
       })
       const geometry = new THREE.BufferGeometry()
@@ -436,7 +436,7 @@ export default function GraphViewer({ graph, focusId, onSelect, onSettled, reset
       const material = mesh.material as THREE.MeshStandardMaterial
       const active = !focusId || node.id === focusId || neighbours.has(node.id)
       material.opacity = focusId ? (active ? 1 : 0.13) : 1
-      material.emissiveIntensity = node.id === focusId ? 0.5 : 0.16
+      material.emissiveIntensity = node.id === focusId ? 0.6 : 0.28
 
       const label = labelRef.current.get(node.id)
       if (label) {
@@ -447,7 +447,7 @@ export default function GraphViewer({ graph, focusId, onSelect, onSettled, reset
 
     for (const edge of edgeRef.current) {
       const material = edge.line.material as THREE.LineBasicMaterial
-      if (!focusId) material.opacity = 0.24
+      if (!focusId) material.opacity = 0.32
       else if (edge.from === focusId || edge.to === focusId) material.opacity = 0.75
       else material.opacity = 0.045
     }

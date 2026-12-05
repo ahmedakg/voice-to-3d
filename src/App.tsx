@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GraphViewer from './components/GraphViewer'
+import KidAnswerCard from './components/KidAnswerCard'
+import OutlinePanel from './components/OutlinePanel'
 import OutlineSheet from './components/OutlineSheet'
 import { applyEdits, compileThoughts, type RetractedIdea } from './lib/compiler'
+import { buildKidAnswer, KID_ROLE_LABEL, kidCountLine } from './lib/kidAnswer'
 import { classifySpeechError, shouldRetrySpeech } from './lib/speech'
 import { buildOutline } from './lib/outline'
 import { clearSession, loadSession, saveSession, type SavedSession } from './lib/store'
 import type { ClarifyingQuestion, Edits, IdeaGraph, Role } from './lib/types'
-import { EMPTY_EDITS, ROLE_LABEL, ROLES, SCHEMA_VERSION } from './lib/types'
+import { EMPTY_EDITS, ROLES, SCHEMA_VERSION } from './lib/types'
 
 type SpeechEvent = {
   resultIndex: number
@@ -43,10 +46,10 @@ function formatClock(seconds: number) {
 
 function timeAgo(timestamp: number) {
   const minutes = Math.round((Date.now() - timestamp) / 60000)
-  if (minutes < 1) return 'moments ago'
-  if (minutes < 60) return `${minutes} min ago`
+  if (minutes < 1) return 'a moment'
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'}`
   const hours = Math.round(minutes / 60)
-  if (hours < 24) return `${hours} h ago`
+  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'}`
   return new Date(timestamp).toLocaleDateString()
 }
 
@@ -236,20 +239,23 @@ export default function App() {
   }, [])
 
   /** Voice answers count as a reply to the single question, not as new content. */
-  const tryVoiceAnswer = useCallback((text: string): boolean => {
-    const current = questionRef.current
-    if (!current) return false
-    const lower = text.toLowerCase()
-    if (/(keep it separate|keep separate|two separate|its own idea|separate idea|separate)/.test(lower)) {
-      answerQuestion('separate')
-      return true
-    }
-    if (/(attach|link it|put it under|fold it|one idea|merge)/.test(lower)) {
-      answerQuestion(current.kind === 'merge' ? 'merge' : 'attach')
-      return true
-    }
-    return false
-  }, [answerQuestion])
+  const tryVoiceAnswer = useCallback(
+    (text: string): boolean => {
+      const current = questionRef.current
+      if (!current) return false
+      const lower = text.toLowerCase()
+      if (/(keep it separate|keep separate|two separate|its own idea|separate idea|separate)/.test(lower)) {
+        answerQuestion('separate')
+        return true
+      }
+      if (/(attach|link it|put it under|fold it|one idea|merge)/.test(lower)) {
+        answerQuestion(current.kind === 'merge' ? 'merge' : 'attach')
+        return true
+      }
+      return false
+    },
+    [answerQuestion],
+  )
 
   const startListening = useCallback(() => {
     if (!speechCtor) return
@@ -286,8 +292,8 @@ export default function App() {
         setListening(false)
         setError(
           event.error === 'audio-capture'
-            ? 'No microphone was found. Connect one, or type instead.'
-            : 'Microphone access was blocked. Allow it in the browser, or type instead.',
+            ? 'I could not find a microphone. Plug one in, or type your ideas instead.'
+            : 'The microphone is blocked. Ask a grown-up to allow it, or type your ideas instead.',
         )
         return
       }
@@ -296,9 +302,9 @@ export default function App() {
       if (!shouldRetrySpeech(kind, errorStreakRef.current)) {
         wantMicRef.current = false
         setListening(false)
-        setError('Speech recognition keeps failing in this browser. Your words are kept — type instead, or press start to try again.')
+        setError('Listening keeps stopping in this browser. Your words are safe — type them, or tap talk to try again.')
       } else {
-        setError('Speech recognition hiccup — retrying…')
+        setError('Small hiccup — listening again…')
       }
     }
 
@@ -332,7 +338,7 @@ export default function App() {
       setListening(true)
     } catch {
       wantMicRef.current = false
-      setError('Could not start the microphone. Try again, or type instead.')
+      setError('Could not start listening. Try again, or type your ideas instead.')
     }
   }, [appendSpeech, speechCtor, tryVoiceAnswer])
 
@@ -432,7 +438,12 @@ export default function App() {
       const nodes = previous.nodes.map((node) => {
         const pos = positions[node.id]
         if (!pos) return node
-        if (node.pos && Math.abs(node.pos.x - pos.x) < 0.03 && Math.abs(node.pos.y - pos.y) < 0.03 && Math.abs(node.pos.z - pos.z) < 0.03) {
+        if (
+          node.pos &&
+          Math.abs(node.pos.x - pos.x) < 0.03 &&
+          Math.abs(node.pos.y - pos.y) < 0.03 &&
+          Math.abs(node.pos.z - pos.z) < 0.03
+        ) {
           return node
         }
         changed = true
@@ -449,12 +460,14 @@ export default function App() {
   }, [graph])
 
   const outline = useMemo(() => (graph ? buildOutline(graph) : ''), [graph])
+  const kidAnswer = useMemo(() => (graph ? buildKidAnswer(graph) : null), [graph])
+  const countLine = useMemo(() => (graph ? kidCountLine(graph) : ''), [graph])
   const nodeCount = graph?.nodes.length ?? 0
   const selected = graph?.nodes.find((node) => node.id === focusId) ?? null
   const hasIdeas = nodeCount > 0
 
   if (booting) {
-    return <div className="boot">Opening your space…</div>
+    return <div className="boot">Waking up your idea world…</div>
   }
 
   return (
@@ -463,22 +476,17 @@ export default function App() {
         <div className="brand">
           <span className="brand-mark" aria-hidden="true" />
           <div>
-            <h1>Thought Builder</h1>
-            <p>Speak freely. See the shape of it.</p>
+            <h1>Idea Buddy</h1>
+            <p>Talk out loud. Watch your ideas light up!</p>
           </div>
         </div>
         <div className="topbar-actions">
-          <span className="badge">on-device · saved locally</span>
+          <span className="badge">stays on your device</span>
           <button type="button" className="ghost" onClick={startFresh}>
-            New session
+            Start over
           </button>
-          <button
-            type="button"
-            className="primary"
-            onClick={() => setOutlineOpen(true)}
-            disabled={!hasIdeas}
-          >
-            Export outline
+          <button type="button" className="primary" onClick={() => setOutlineOpen(true)} disabled={!hasIdeas}>
+            My ideas
           </button>
         </div>
       </header>
@@ -489,7 +497,7 @@ export default function App() {
             <div className="capture-head">
               <span className={`status-dot ${listening ? 'is-live' : ''}`} aria-hidden="true" />
               <span>
-                {listening ? `Listening · ${formatClock(elapsed)}` : hasIdeas ? 'Captured' : 'Ready when you are'}
+                {listening ? `Listening… ${formatClock(elapsed)}` : hasIdeas ? 'Ideas collected!' : 'Ready when you are'}
               </span>
             </div>
 
@@ -499,7 +507,7 @@ export default function App() {
               onClick={listening ? stopListening : micSupported ? startListening : focusTranscript}
               aria-pressed={listening}
             >
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
                 <path
                   d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15Zm6-3.5a6 6 0 0 1-12 0M12 17.5V21m-3 0h6"
                   fill="none"
@@ -508,7 +516,7 @@ export default function App() {
                   strokeLinecap="round"
                 />
               </svg>
-              {micSupported ? (listening ? 'Stop listening' : 'Start listening') : 'Type instead'}
+              {micSupported ? (listening ? 'Stop talking' : 'Tap to talk') : 'Type your ideas'}
             </button>
 
             <textarea
@@ -516,26 +524,24 @@ export default function App() {
               className="transcript"
               value={transcript}
               onChange={(event) => setTranscript(event.target.value)}
-              placeholder="Your words land here. You can type or correct them too."
+              placeholder="Your words land here. You can type them too!"
               rows={7}
               spellCheck={false}
-              aria-label="Transcript"
+              aria-label="Your words"
             />
 
             {interim && <p className="interim">{interim}</p>}
 
             {error && <p className="error">{error}</p>}
 
-            {tooShort && !error && <p className="notice">Keep talking — a few more words and the map starts.</p>}
+            {tooShort && !error && <p className="notice">Keep going — a few more words and I can draw your ideas!</p>}
 
-            <p className="hint">
-              Pauses never end the session. Say “scratch that” to retract the last idea, or stop whenever you like.
-            </p>
+            <p className="hint">Take your time. Say “scratch that” and I’ll take the last idea back.</p>
           </section>
 
           {question && (
             <section className="question" aria-live="polite">
-              <span className="question-kicker">One clarifying question</span>
+              <span className="question-kicker">Quick question</span>
               <p>{question.question}</p>
               <div className="question-options">
                 {question.options.map((option) => (
@@ -552,7 +558,7 @@ export default function App() {
 
           {retracted.length > 0 && (
             <div className="undo">
-              <span>Retracted “{retracted[retracted.length - 1].label}”</span>
+              <span>Took back “{retracted[retracted.length - 1].label}”</span>
               <button type="button" onClick={undoRetraction}>
                 Undo
               </button>
@@ -561,7 +567,7 @@ export default function App() {
 
           {hidden.length > 0 ? (
             <div className="undo">
-              <span>Hidden “{hidden[hidden.length - 1].label}”</span>
+              <span>Hid “{hidden[hidden.length - 1].label}”</span>
               <button type="button" onClick={undoHide}>
                 Undo
               </button>
@@ -579,21 +585,23 @@ export default function App() {
             )
           )}
 
-          <section className="counts" aria-label="Ideas by role">
+          <section className="counts" aria-label="Ideas by kind">
             {ROLES.map((role) => (
               <div key={role} className={`count role-${role}`}>
                 <span className="count-mark" aria-hidden="true" />
                 <span className="count-value">{counts[role]}</span>
-                <span className="count-label">{ROLE_LABEL[role]}</span>
+                <span className="count-label">{KID_ROLE_LABEL[role]}</span>
               </div>
             ))}
           </section>
 
           <p className="privacy">
-            Compiling and saving happen in this browser. Speech recognition is provided by your browser, so audio may be
-            processed by your browser vendor’s service. Nothing is sent anywhere else.
+            Your words stay in this browser. Talking is turned into words by your browser, and nothing is sent to a
+            server of ours. Grown-ups can read more in the project notes.
           </p>
         </aside>
+
+        <p className="stage-summary">{hasIdeas ? countLine : 'No ideas yet — your first one can be tiny.'}</p>
 
         <section className="stage">
           <GraphViewer
@@ -611,10 +619,10 @@ export default function App() {
                 {ROLES.map((role) => (
                   <div key={role} className={`legend-item role-${role}`}>
                     <span className="legend-shape" />
-                    {ROLE_LABEL[role]}
+                    {KID_ROLE_LABEL[role]}
                   </div>
                 ))}
-                <p className="legend-note">wireframe = unsure</p>
+                <p className="legend-note">see-through = not sure yet</p>
               </div>
 
               <div className="stage-tools">
@@ -628,12 +636,12 @@ export default function App() {
                 )}
               </div>
 
-              <p className="stage-hint">drag to orbit · scroll to zoom · click an idea</p>
+              <p className="stage-hint">drag to spin · scroll to zoom · tap an idea</p>
 
               {selected && (
                 <div className="node-card">
                   <div className="node-card-head">
-                    <span className={`role-chip role-${selected.role}`}>{ROLE_LABEL[selected.role]}</span>
+                    <span className={`role-chip role-${selected.role}`}>{KID_ROLE_LABEL[selected.role]}</span>
                     <button
                       type="button"
                       className="icon"
@@ -648,9 +656,9 @@ export default function App() {
                     <span style={{ width: `${Math.round(selected.certainty * 100)}%` }} />
                   </div>
                   <p className="node-card-meta">
-                    certainty {Math.round(selected.certainty * 100)}%
+                    {selected.certainty >= 0.75 ? 'you sounded sure' : 'still a bit unsure'}
                     {selected.mentions > 1 ? ` · said ${selected.mentions}×` : ''}
-                    {selected.role === 'tangent' ? ' · parked' : ''}
+                    {selected.role === 'tangent' ? ' · saved for later' : ''}
                   </p>
                   <button type="button" className="ghost small" onClick={() => hideIdea(selected.id)}>
                     Hide this idea
@@ -660,14 +668,13 @@ export default function App() {
             </>
           ) : (
             <div className="stage-empty">
-              <h2>Nothing mapped yet</h2>
+              <h2>Your idea world is waiting</h2>
               <p>
-                Press <strong>Start listening</strong> and think out loud for about thirty seconds. Ideas arrive as
-                points of light you can wander through.
+                Press <strong>Tap to talk</strong> and tell me what is in your head. Ideas show up as glowing shapes
+                you can spin around.
               </p>
               <p className="stage-empty-note">
-                Or type into the transcript box. You’ll get at most one clarifying question, and an outline whenever
-                you want it.
+                There are no wrong answers here. Say anything — school, games, rockets, your day.
               </p>
               <button type="button" className="ghost" onClick={() => transcriptBoxRef.current?.focus()}>
                 Type instead
@@ -675,6 +682,11 @@ export default function App() {
             </div>
           )}
         </section>
+
+        <div className="side">
+          <KidAnswerCard answer={kidAnswer} />
+          <OutlinePanel outline={outline} />
+        </div>
       </main>
 
       <OutlineSheet open={outlineOpen} outline={outline} onClose={() => setOutlineOpen(false)} />
@@ -683,17 +695,18 @@ export default function App() {
         <div className="resume-backdrop">
           <div className="resume" role="dialog" aria-modal="true" aria-label="Continue a saved session">
             <span className="question-kicker">Welcome back</span>
-            <h2>You left a session {timeAgo(saved.savedAt)}</h2>
-            <p className="resume-preview">“{saved.transcript.trim().slice(0, 180)}{saved.transcript.trim().length > 180 ? '…' : ''}”</p>
-            <p className="resume-meta">
-              {saved.graph?.nodes?.length ?? 0} ideas saved in this browser.
+            <h2>You left ideas here {timeAgo(saved.savedAt)} ago</h2>
+            <p className="resume-preview">
+              “{saved.transcript.trim().slice(0, 180)}
+              {saved.transcript.trim().length > 180 ? '…' : ''}”
             </p>
+            <p className="resume-meta">{saved.graph?.nodes?.length ?? 0} ideas are waiting in this browser.</p>
             <div className="resume-actions">
               <button type="button" className="ghost" onClick={startFresh}>
                 Start fresh
               </button>
               <button type="button" className="primary" onClick={continueSession}>
-                Continue session
+                Keep my ideas
               </button>
             </div>
           </div>

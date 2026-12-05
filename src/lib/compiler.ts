@@ -282,10 +282,10 @@ function buildQuestion(nodes: IdeaNode[], edges: IdeaEdge[]): ClarifyingQuestion
           kind: 'attach',
           fromId: low.id,
           toId: other.id,
-          question: `You sounded unsure about “${low.label}”. Should that stay its own idea, or sit under “${other.label}”?`,
+          question: `You weren’t sure about “${low.label}”. Is it its own idea, or part of “${other.label}”?`,
           options: [
-            { id: 'separate', label: 'Keep it separate' },
-            { id: 'attach', label: `Attach to “${other.label}”` },
+            { id: 'separate', label: 'Its own idea' },
+            { id: 'attach', label: `Part of “${other.label}”` },
           ],
         }
       }
@@ -306,10 +306,10 @@ function buildQuestion(nodes: IdeaNode[], edges: IdeaEdge[]): ClarifyingQuestion
       kind: 'merge',
       fromId: best.a.id,
       toId: best.b.id,
-      question: `Are “${best.a.label}” and “${best.b.label}” really one idea, or two separate ones?`,
+      question: `Are “${best.a.label}” and “${best.b.label}” the same idea, or two different ones?`,
       options: [
-        { id: 'merge', label: 'Yes, one idea' },
-        { id: 'separate', label: 'Two separate ideas' },
+        { id: 'merge', label: 'Same idea' },
+        { id: 'separate', label: 'Two ideas' },
       ],
     }
   }

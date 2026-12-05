@@ -1,6 +1,6 @@
-# voice-to-3d · Thought Builder
+# voice-to-3d · Idea Buddy
 
-Speak freely. Your words become a calm 3D map of ideas, one clarifying question, and an outline you can take away.
+Speak freely. Your words become a colorful 3D map of ideas, a friendly answer that reads itself back to you, one clarifying question, and an outline you can take away.
 
 Built for the messy first minute of thinking: disfluency is treated as structure, not noise.
 
@@ -43,6 +43,7 @@ Everything runs on the device. There is no account, no backend and no analytics.
 - `src/lib/compiler.ts` — a deterministic heuristic compiler that turns transcript spans into an idea graph, repairs it, and re-applies your edits. `compileThoughts(transcript, previous, { restoredSpans })` is the seam where a model-backed compiler could be dropped in later.
 - `src/lib/validate.ts` — invariants (schema-valid, unique ids, no dangling or self edges, spans present, at least one anchor, label length, retracted nodes excluded) used as the test oracle.
 - `src/lib/outline.ts` — cycle-safe markdown export; tangents are always parked in a "Parking lot" section.
+- `src/lib/kidAnswer.ts` — turns the map back into a short, child-sized answer (big idea, helpers, worries, one next step) and reads it aloud with the browser's speech synthesis.
 - `src/components/GraphViewer.tsx` — a thin custom Three.js renderer with a hand-written 3D force layout and CSS2D labels.
 - `src/lib/store.ts` — IndexedDB session persistence with a localStorage fallback.
 - `src/lib/speech.ts` — speech error classification and the retry policy.

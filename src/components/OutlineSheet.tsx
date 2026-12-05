@@ -1,13 +1,10 @@
 import { useEffect, useState } from 'react'
+import { copyOutlineText, downloadOutline } from './OutlinePanel'
 
 type Props = {
   open: boolean
   outline: string
   onClose: () => void
-}
-
-function slugDate() {
-  return new Date().toISOString().slice(0, 10)
 }
 
 export default function OutlineSheet({ open, outline, onClose }: Props) {
@@ -29,23 +26,9 @@ export default function OutlineSheet({ open, outline, onClose }: Props) {
   if (!open) return null
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(outline)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 2000)
-    } catch {
-      setCopied(false)
-    }
-  }
-
-  const download = () => {
-    const blob = new Blob([outline], { type: 'text/markdown;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `thought-outline-${slugDate()}.md`
-    link.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 4000)
+    const ok = await copyOutlineText(outline)
+    setCopied(ok)
+    if (ok) window.setTimeout(() => setCopied(false), 2000)
   }
 
   return (
@@ -73,7 +56,7 @@ export default function OutlineSheet({ open, outline, onClose }: Props) {
           <button type="button" className="ghost" onClick={copy}>
             {copied ? 'Copied' : 'Copy text'}
           </button>
-          <button type="button" className="primary" onClick={download}>
+          <button type="button" className="primary" onClick={() => downloadOutline(outline)}>
             Download .md
           </button>
         </div>
