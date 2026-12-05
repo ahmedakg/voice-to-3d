@@ -474,7 +474,7 @@ textarea:focus-visible {
 
 .kid-answer {
   flex: 0 0 auto;
-  max-height: 54%;
+  max-height: 60%;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -533,31 +533,6 @@ textarea:focus-visible {
   font-weight: 500;
   line-height: 1.6;
   color: #4d4468;
-}
-
-.buddy-next {
-  padding: 10px 12px;
-  border-radius: 16px;
-  background: #eefaf1;
-  border: 2px solid #c3efd2;
-}
-
-.buddy-next span {
-  display: block;
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: #2c8f52;
-  margin-bottom: 2px;
-}
-
-.buddy-next p {
-  margin: 0;
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.45;
-  color: #28613e;
 }
 
 .buddy-read {
@@ -1082,40 +1057,28 @@ textarea:focus-visible {
 
 @media (max-height: 820px) {
   .kid-answer {
-    max-height: 58%;
+    max-height: 63%;
   }
 }
 
+/* Below 1240 the map keeps its full height: the two side columns get narrower
+   instead of pushing the outline underneath the map. */
 @media (max-width: 1240px) {
   .layout {
-    grid-template-columns: 330px minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-  }
-
-  .sideline,
-  .side {
-    grid-column: 2;
-    grid-row: 3;
-  }
-
-  .side {
-    flex-direction: row;
-    align-items: stretch;
-    min-height: 210px;
+    grid-template-columns: 300px minmax(0, 1fr) 286px;
   }
 
   .kid-answer {
-    flex: 1 1 0;
-    max-height: 300px;
+    max-height: 62%;
+    padding: 13px;
   }
 
   .outline-panel {
-    flex: 1 1 0;
-    min-height: 190px;
+    padding: 13px;
   }
 
-  .outline-body {
-    max-height: 220px;
+  .panel {
+    padding: 15px;
   }
 }
 

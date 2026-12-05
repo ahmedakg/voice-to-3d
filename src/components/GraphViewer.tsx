@@ -103,8 +103,12 @@ export default function GraphViewer({ graph, focusId, onSelect, onSettled, reset
       radius = Math.max(box.getSize(new THREE.Vector3()).length() / 2, 2.6)
     }
 
-    const fov = (ctx.camera.fov * Math.PI) / 180
-    const distance = Math.min(Math.max(radius / Math.sin(fov / 2), 7), 28)
+    // On a narrow (portrait) stage the horizontal field of view is the tighter
+    // one, so frame against it or the outer ideas get clipped.
+    const vertical = (ctx.camera.fov * Math.PI) / 180
+    const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * Math.max(ctx.camera.aspect, 0.2))
+    const fov = Math.min(vertical, horizontal)
+    const distance = Math.min(Math.max((radius * 1.18) / Math.sin(fov / 2), 7), 34)
     const direction = new THREE.Vector3(0.62, 0.46, 1).normalize()
     const pos = target.clone().add(direction.multiplyScalar(distance))
 

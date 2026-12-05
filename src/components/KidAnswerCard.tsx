@@ -57,10 +57,6 @@ export default function KidAnswerCard({ answer }: Props) {
         <>
           <p className="buddy-greeting">{answer.greeting}</p>
           <p className="buddy-answer">{answer.answer}</p>
-          <div className="buddy-next">
-            <span>Try this next</span>
-            <p>{answer.nextStep}</p>
-          </div>
           {supported && (
             <button type="button" className="buddy-read" onClick={speaking ? stopReading : startReading}>
               {speaking ? '⏹ Stop reading' : '🔊 Read it to me'}
